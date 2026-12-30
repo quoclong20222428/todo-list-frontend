@@ -25,3 +25,4 @@ dist-ssr
 
 *.env
 .git_disabled/
+coverage/

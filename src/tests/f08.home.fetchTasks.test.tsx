@@ -69,9 +69,11 @@ import { toast } from "sonner";
 
 // --- Module mocks ---
 
+const clerkGetToken = vi.hoisted(() => vi.fn().mockResolvedValue("test-token"));
+
 vi.mock("@clerk/react", () => ({
   useAuth: () => ({
-    getToken: vi.fn().mockResolvedValue("test-token"),
+    getToken: clerkGetToken,
   }),
   useUser: () => ({ user: { firstName: "Test" } }),
   UserButton: () => null,
@@ -79,7 +81,9 @@ vi.mock("@clerk/react", () => ({
 
 vi.mock("@clerk/react-router", () => ({
   useAuth: () => ({
-    getToken: vi.fn().mockResolvedValue("test-token"),
+    getToken: clerkGetToken,
+    isLoaded: true,
+    isSignedIn: true,
   }),
   Show: ({ when, children }: { when: string; children: React.ReactNode }) =>
     when === "signed-in" ? <>{children}</> : null,

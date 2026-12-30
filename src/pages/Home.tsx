@@ -1,7 +1,7 @@
 import { api } from "@/api/api";
 import { visibleTaskLimit, type FilterTypes, type Task } from "@/lib/data";
 import { RedirectToSignIn, Show, useAuth } from "@clerk/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import AddTask from "../components/AddTask";
 import DateTimeFilter from "../components/DateTimeFilter";
@@ -12,7 +12,7 @@ import TaskList from "../components/TaskList";
 import TaskListPagination from "../components/TaskListPagination";
 
 function Home() {
-  const { getToken } = useAuth();
+  const { getToken, isLoaded, isSignedIn } = useAuth();
   const [taskBuffer, setTaskBuffer] = useState<Task[]>([]);
   const [pendingTasksCount, setPendingTasksCount] = useState<number>(0);
   const [completedTasksCount, setCompletedTasksCount] = useState<number>(0);
@@ -21,15 +21,11 @@ function Home() {
   const [dateQuery, setDateQuery] = useState<string>("all_time");
   const [page, setPage] = useState<number>(1);
 
-  useEffect(() => {
-    fetchTasks();
-  }, [dateQuery]);
+  const fetchTasks = useCallback(async () => {
+    if (!isLoaded || !isSignedIn) {
+      return;
+    }
 
-  useEffect(() => {
-    setPage(1);
-  }, [filter, dateQuery]);
-
-  const fetchTasks = async () => {
     try {
       const token = await getToken();
       const res = await api.get(`/tasks?filter=${dateQuery}`, {
@@ -46,7 +42,15 @@ function Home() {
       console.error("Error fetching tasks: ", error);
       toast.error("Failed to fetch tasks");
     }
-  };
+  }, [dateQuery, getToken, isLoaded, isSignedIn]);
+
+  useEffect(() => {
+    fetchTasks();
+  }, [fetchTasks]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [filter, dateQuery]);
 
   const filteredTasks = (taskBuffer ?? []).filter((task) => {
     switch (filter) {
@@ -68,6 +72,13 @@ function Home() {
 
   const totalPages = Math.ceil(filteredTasks.length / visibleTaskLimit);
 
+  useEffect(() => {
+    const lastPage = Math.max(totalPages, 1);
+    setPage((currentPage) =>
+      currentPage > lastPage ? lastPage : currentPage
+    );
+  }, [totalPages]);
+
   const handleNextPage = () => {
     if (page < totalPages) {
       setPage((prev) => prev + 1);
@@ -87,10 +98,6 @@ function Home() {
   const handleTaskChanged = () => {
     fetchTasks();
   };
-
-  if (filteredTasks.length === 0) {
-    handlePrevPage();
-  }
 
   return (
     <>

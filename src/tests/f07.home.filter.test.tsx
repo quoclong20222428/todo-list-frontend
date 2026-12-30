@@ -46,9 +46,11 @@ import Home from "@/pages/Home";
 
 // --- Module mocks ---
 
+const clerkGetToken = vi.hoisted(() => vi.fn().mockResolvedValue("test-token"));
+
 vi.mock("@clerk/react", () => ({
   useAuth: () => ({
-    getToken: vi.fn().mockResolvedValue("test-token"),
+    getToken: clerkGetToken,
   }),
   // Header uses useUser and UserButton — stub them out
   useUser: () => ({ user: { firstName: "Test" } }),
@@ -57,7 +59,9 @@ vi.mock("@clerk/react", () => ({
 
 vi.mock("@clerk/react-router", () => ({
   useAuth: () => ({
-    getToken: vi.fn().mockResolvedValue("test-token"),
+    getToken: clerkGetToken,
+    isLoaded: true,
+    isSignedIn: true,
   }),
   // Show renders children only when when="signed-in"
   Show: ({ when, children }: { when: string; children: React.ReactNode }) =>
